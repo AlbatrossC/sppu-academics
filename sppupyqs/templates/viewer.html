@@ -428,8 +428,8 @@
         <div class="questions-modal-content" role="dialog" aria-modal="true" aria-label="Questions">
             <div class="questions-modal-header">
                 <div class="questions-modal-heading">
-                    <h2 class="questions-modal-title">{{ seo_data.subject_name }} Questions</h2>
-                    <p class="questions-modal-subtitle">Pre-rendered question cards from available structured metadata.</p>
+                    <h2 class="questions-modal-title">{{ seo_data.subject_name }}</h2>
+                    <p class="questions-modal-subtitle">Structured Question Paper View</p>
                 </div>
                 <button class="download-modal-close" id="questions-modal-close" aria-label="Close questions modal">
                     <svg class="icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
@@ -480,44 +480,52 @@
                         data-paper-id="{{ paper.pdf_id }}" data-exam-type="{{ paper.exam_type }}">
                         <div class="questions-panel active" data-tab-panel="questions">
                             {% if paper.questions %}
-                            <div class="questions-paper-summary">
-                                <div>
-                                    <span class="summary-kicker">{{ paper.exam_type | upper }}</span>
-                                    <h3>{{ paper.paper_label }}</h3>
+                            {% set meta = paper.metadata or {} %}
+                            <div class="paper-sheet">
+                                <div class="paper-masthead">
+                                    <div class="paper-masthead-top">
+                                        <span class="paper-code">{% if meta.get('subject_code') %}[{{ meta.get('subject_code') }}]{% else %}{{ paper.exam_type | upper }}{% endif %}</span>
+                                        <span class="paper-session">{{ paper.exam_type | upper }} &middot; {{ paper.paper_label }}</span>
+                                        <span class="paper-pattern">{% if meta.get('pattern_year') %}{{ meta.get('pattern_year') }} Pattern{% endif %}</span>
+                                    </div>
+                                    <h3 class="paper-subject-title">{{ seo_data.subject_name }}</h3>
+                                    {% if meta.get('branch_name') or branch_name %}
+                                    <p class="paper-branch-line">{{ meta.get('branch_name') or branch_name }}{% if meta.get('semester') or subject_semester_key %} &middot; Sem {{ meta.get('semester') or subject_semester_key }}{% endif %}</p>
+                                    {% endif %}
+                                    <div class="paper-masthead-meta">
+                                        <span>{% if meta.get('duration') %}Time: {{ meta.get('duration') }}{% else %}{{ paper.question_count }} Questions{% endif %}</span>
+                                        <span>{% if meta.get('max_marks') %}Max. Marks: {{ meta.get('max_marks') }}{% endif %}</span>
+                                    </div>
                                 </div>
-                                <div class="questions-count-pill">{{ paper.question_count }} Questions</div>
-                            </div>
-                            <div class="question-card-list">
-                                {% for group in paper.question_groups %}
-                                <section class="question-group">
-                                    <div class="question-group-header">
-                                        <h4>{{ group.question_number }}</h4>
-                                        {% if group.total_marks %}
-                                        <span>{{ group.total_marks }} Marks</span>
-                                        {% endif %}
-                                    </div>
-                                    {% for question in group.questions %}
-                                <article class="question-card">
-                                    <div class="question-card-top">
-                                        <div class="question-card-meta">
-                                            <span class="question-meta-inline">
-                                                <span class="question-number">{{ question.question_number }}</span>
-                                            {% if question.subquestion %}
-                                                <span class="question-meta-separator">&middot;</span>
-                                                <span class="question-subquestion">{{ question.subquestion }}</span>
+                                <div class="question-card-list">
+                                    {% for group in paper.question_groups %}
+                                    <section class="question-group">
+                                        <div class="question-group-header">
+                                            <h4>{{ group.question_number }}</h4>
+                                            {% if group.total_marks %}
+                                            <span class="group-marks">[{{ group.total_marks }} Marks]</span>
                                             {% endif %}
-                                            {% if question.marks is not none and question.marks != '' %}
-                                                <span class="question-meta-separator">&middot;</span>
-                                                <span class="question-marks">{{ question.marks }} Marks</span>
-                                            {% endif %}
-                                            </span>
                                         </div>
-                                    </div>
-                                    <p class="question-card-text">{{ question.question_text }}</p>
-                                </article>
+                                        <div class="question-group-items">
+                                            {% for question in group.questions %}
+                                            <article class="question-card">
+                                                <div class="question-label">
+                                                    {% if question.subquestion %}
+                                                        {{ question.subquestion }})
+                                                    {% else %}
+                                                        {{ question.question_number }}
+                                                    {% endif %}
+                                                </div>
+                                                <p class="question-card-text">{{ question.question_text }}</p>
+                                                {% if question.marks is not none and question.marks != '' %}
+                                                <div class="question-marks">[{{ question.marks }}]</div>
+                                                {% endif %}
+                                            </article>
+                                            {% endfor %}
+                                        </div>
+                                    </section>
                                     {% endfor %}
-                                </section>
-                                {% endfor %}
+                                </div>
                             </div>
                             {% else %}
                             <div class="questions-empty-state">
